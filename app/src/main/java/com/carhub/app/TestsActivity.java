@@ -272,6 +272,8 @@ public class TestsActivity extends Activity {
                 .append(", recurso do sistema=")
                 .append(getPackageManager().hasSystemFeature("android.software.freeform_window_management") ? "sim" : "não")
                 .append('\n');
+        s.append("Firmware: multiwindow=").append(prop("persist.nwd.multi.window.enable"))
+                .append(", bloqueados p/ dividir=").append(prop("sys.nwd.disable.multiwindow.pkg")).append('\n');
         s.append("WebView: ").append(webViewInfo()).append('\n');
         s.append("Sobrepor a outros apps: ").append(FloatService.canDraw(this) ? "liberado" : "não").append(" | acesso a notificações: ")
                 .append(MediaListener.granted(this) ? "liberado" : "não").append('\n');
@@ -280,6 +282,16 @@ public class TestsActivity extends Activity {
                 .append("   |   Último boot: ").append(nz(store.getString("last_boot"))).append('\n');
         s.append("Tela inicial mostrada por último: ").append(nz(store.getString("last_home_shown")));
         return s.toString();
+    }
+
+    private static String prop(String k) {
+        try {
+            Class<?> c = Class.forName("android.os.SystemProperties");
+            String v = (String) c.getMethod("get", String.class).invoke(null, k);
+            return v == null || v.isEmpty() ? "(vazio)" : v;
+        } catch (Throwable t) {
+            return "?";
+        }
     }
 
     private String webViewInfo() {

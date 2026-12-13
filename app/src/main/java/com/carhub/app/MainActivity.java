@@ -32,7 +32,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         store = new Store(this);
-        store.event("Tela inicial criada");
+        store.event("Tela inicial criada | bloqueados p/ dividir: " + prop("sys.nwd.disable.multiwindow.pkg"));
         build();
     }
 
@@ -268,6 +268,15 @@ public class MainActivity extends Activity {
         st.setGravity(Gravity.CENTER);
         t.addView(st);
         return t;
+    }
+
+    private static String prop(String k) {
+        try {
+            Class<?> c = Class.forName("android.os.SystemProperties");
+            return (String) c.getMethod("get", String.class).invoke(null, k);
+        } catch (Throwable t) {
+            return "?";
+        }
     }
 
     private Drawable icon(String pkg) {
