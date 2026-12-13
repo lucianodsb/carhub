@@ -1,0 +1,29 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.carhub.diagnostico'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.carhub.diagnostico'
+        // Centrais chinesas costumam rodar Android 8 a 13; 21 cobre até as mais antigas.
+        minSdk 21
+        // targetSdk baixo de propósito: app de diagnóstico instalado por fora da loja,
+        // assim ele enxerga todos os apps instalados e grava na pasta Download sem burocracia.
+        targetSdk 28
+        versionCode 1
+        versionName '1.0'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}

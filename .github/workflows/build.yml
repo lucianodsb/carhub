@@ -1,0 +1,52 @@
+name: Compilar APKs
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # Compila todos os módulos (diagnostico agora; app quando existir).
+      - name: Compilar
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
+
+      - name: Juntar APKs
+        run: |
+          mkdir -p dist
+          for apk in $(find . -path "*/build/outputs/apk/debug/*.apk"); do
+            module=$(echo "$apk" | cut -d/ -f2)
+            cp "$apk" "dist/carhub-${module}.apk"
+          done
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carhub-apks
+          path: dist/*.apk
+
+      - name: Publicar em Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: CarHub build ${{ github.run_number }}
+          files: dist/*.apk
+          make_latest: true

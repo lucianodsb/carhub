@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_description">Usado só no teste de tela dividida automática do CarHub Diagnóstico. Não lê nada da tela.</string>
+</resources>
