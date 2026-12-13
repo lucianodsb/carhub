@@ -167,22 +167,33 @@ public class MainActivity extends Activity {
     }
 
     /** Mapa em tela cheia e o painel do CarHub por cima. */
-    private void withPanel(String map, final String mode) {
+    private void withPanel(final String map, final String mode) {
         if (!FloatService.canDraw(this)) {
             Launcher.toast(this, "Primeiro toque em \"Ativar\" na faixa amarela e libere \"Sobrepor a outros apps\".");
             return;
         }
         store.event("Perfil painel: " + mode + " + " + map);
-        Launcher.open(this, map);
+        // Abre o painel enquanto o CarHub ainda está na frente; o mapa vem logo depois, por baixo.
+        PanelService.show(this, mode);
         ui.postDelayed(new Runnable() {
             public void run() {
-                PanelService.show(MainActivity.this, mode);
+                Launcher.open(MainActivity.this, map);
             }
-        }, 700);
+        }, 400);
     }
 
     private void renderBanner() {
         banner.removeAllViews();
+        final String crash = store.getString("last_crash");
+        if (crash != null) {
+            addBanner("O CarHub teve um erro. Tire uma foto desta faixa e mande: " + crash.substring(0, Math.min(crash.length(), 400)),
+                    "Ok", new View.OnClickListener() {
+                        public void onClick(View v) {
+                            store.putString("last_crash", null);
+                            refresh();
+                        }
+                    });
+        }
         if (isInMultiWindowMode()) {
             addBanner("A tela está dividida. Se um lado ficou preto (por exemplo depois de uma chamada), arraste a "
                             + "barrinha do meio até a borda da tela, ou segure o botão de recentes, para voltar à tela cheia. "

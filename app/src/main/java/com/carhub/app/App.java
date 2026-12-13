@@ -21,7 +21,23 @@ public class App extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
-        Store s = new Store(this);
+        final Store s = new Store(this);
+        // Qualquer erro fatal fica gravado e aparece numa faixa vermelha na tela inicial.
+        final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
+            public void uncaughtException(Thread t, Throwable e) {
+                try {
+                    java.io.StringWriter sw = new java.io.StringWriter();
+                    e.printStackTrace(new java.io.PrintWriter(sw));
+                    String st = sw.toString();
+                    if (st.length() > 1500) st = st.substring(0, 1500);
+                    s.eventNow("ERRO FATAL: " + st);
+                    s.putStringNow("last_crash", Store.now() + "\n" + st);
+                } catch (Throwable ignored) {
+                }
+                if (prev != null) prev.uncaughtException(t, e);
+            }
+        });
         exemptHiddenApis();
         s.event("Processo do CarHub iniciado | APIs escondidas liberadas=" + hiddenApiOk
                 + (hiddenApiInfo.isEmpty() ? "" : " (" + hiddenApiInfo + ")"));

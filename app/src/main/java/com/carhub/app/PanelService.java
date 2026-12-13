@@ -104,9 +104,16 @@ public class PanelService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         goForeground();
         String m = intent == null ? null : intent.getStringExtra(EXTRA_MODE);
-        if (root == null) build();
-        if (m != null) setMode(m);
-        setMinimized(false);
+        store.event("Painel: pedido para abrir (modo " + m + ")");
+        try {
+            if (root == null) build();
+            if (root != null && m != null) setMode(m);
+            if (root != null) setMinimized(false);
+        } catch (Throwable t) {
+            store.event("Painel: erro ao montar: " + t);
+            store.putString("last_crash", Store.now() + "\nPainel: " + t);
+            Launcher.toast(this, "O painel deu erro: " + t);
+        }
         return START_NOT_STICKY;
     }
 
@@ -245,6 +252,9 @@ public class PanelService extends Service {
             store.event("Painel aberto");
         } catch (Throwable t) {
             store.event("Painel recusado: " + t);
+            store.putString("last_crash", Store.now() + "\nPainel recusado pelo sistema: " + t);
+            Launcher.toast(this, "O sistema recusou o painel: " + t);
+            root = null;
             stopSelf();
         }
     }

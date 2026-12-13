@@ -73,6 +73,10 @@ public class Store {
         p.edit().putString(k, v).apply();
     }
 
+    public void putStringNow(String k, String v) {
+        p.edit().putString(k, v).commit();
+    }
+
     public boolean has(String k) {
         return p.contains(k);
     }
