@@ -1,0 +1,224 @@
+package com.carhub.app;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.content.res.Configuration;
+import android.graphics.drawable.Drawable;
+import android.net.ConnectivityManager;
+import android.net.NetworkInfo;
+import android.net.wifi.WifiInfo;
+import android.net.wifi.WifiManager;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextClock;
+import android.widget.TextView;
+
+/** Tela inicial do CarHub: perfis grandes de vídeo + mapa. */
+public class MainActivity extends Activity {
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private LinearLayout grid;
+    private TextView status, net;
+    private Store store;
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        store = new Store(this);
+        store.event("Tela inicial criada");
+        build();
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        // Botão Home apertado com o CarHub já aberto.
+        store.event("Tela inicial chamada de novo (Home)");
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        store.putString("last_home_shown", Store.now());
+        refresh();
+        if (isInMultiWindowMode()) Launcher.completePending(this);
+    }
+
+    @Override
+    public void onMultiWindowModeChanged(boolean inMw, Configuration c) {
+        super.onMultiWindowModeChanged(inMw, c);
+        store.event("Tela inicial: tela dividida " + (inMw ? "ENTROU" : "saiu"));
+        if (inMw) Launcher.completePending(this);
+    }
+
+    @Override
+    public void onBackPressed() {
+        // Launcher não fecha com o botão voltar.
+    }
+
+    private void build() {
+        LinearLayout root = Ui.col(this);
+        root.setBackgroundColor(Ui.BG);
+        int p = Ui.dp(this, 16);
+        root.setPadding(p, p, p, p);
+
+        // Barra de cima: relógio, rede, testes e configurações.
+        LinearLayout top = Ui.row(this);
+        TextClock clock = new TextClock(this);
+        clock.setFormat24Hour("HH:mm");
+        clock.setFormat12Hour("HH:mm");
+        clock.setTextSize(34);
+        clock.setTextColor(Ui.TEXT);
+        top.addView(clock, Ui.wrap(this, 4));
+        net = Ui.text(this, "", 16, Ui.MUTED, false);
+        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        np.leftMargin = Ui.dp(this, 16);
+        top.addView(net, np);
+        top.addView(Ui.button(this, "Testes", Ui.CARD, new View.OnClickListener() {
+            public void onClick(View v) {
+                startActivity(new Intent(MainActivity.this, TestsActivity.class));
+            }
+        }), Ui.wrap(this, 4));
+        top.addView(Ui.button(this, "Configurações", Ui.CARD, new View.OnClickListener() {
+            public void onClick(View v) {
+                startActivity(new Intent(MainActivity.this, SettingsActivity.class));
+            }
+        }), Ui.wrap(this, 4));
+        root.addView(top);
+
+        grid = Ui.col(this);
+        root.addView(grid, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+
+        status = Ui.text(this, "", 14, Ui.MUTED, false);
+        status.setGravity(Gravity.CENTER);
+        root.addView(status, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        setContentView(root);
+    }
+
+    private void refresh() {
+        final String video = Launcher.videoPkg(this);
+        final String map = Launcher.mapPkg(this);
+        String vName = Launcher.label(this, video);
+        String mName = Launcher.label(this, map);
+
+        grid.removeAllViews();
+        LinearLayout r1 = Ui.row(this);
+        LinearLayout r2 = Ui.row(this);
+        grid.addView(r1, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        grid.addView(r2, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+
+        r1.addView(tile("Vídeo + Mapa", vName + " e " + mName, Ui.BLUE, new String[]{video, map},
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        Launcher.startPair(MainActivity.this, video, map);
+                    }
+                }), Ui.weight(this, 1.4f, 8));
+        r1.addView(tile("Netflix + Mapa", "Netflix e " + mName, 0xFF8E1B1B, new String[]{Launcher.NETFLIX, map},
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        Launcher.startPair(MainActivity.this, Launcher.NETFLIX, map);
+                    }
+                }), Ui.weight(this, 1, 8));
+        r1.addView(tile("Só mapa", mName, 0xFF1F6B45, new String[]{map}, new View.OnClickListener() {
+            public void onClick(View v) {
+                Launcher.open(MainActivity.this, map);
+            }
+        }), Ui.weight(this, 1, 8));
+
+        r2.addView(tile("Só vídeo", vName, 0xFF4A3A8C, new String[]{video}, new View.OnClickListener() {
+            public void onClick(View v) {
+                Launcher.open(MainActivity.this, video);
+            }
+        }), Ui.weight(this, 1.4f, 8));
+        r2.addView(tile("Todos os apps", "Abrir qualquer app", Ui.CARD, new String[0], new View.OnClickListener() {
+            public void onClick(View v) {
+                startActivity(new Intent(MainActivity.this, AppsActivity.class));
+            }
+        }), Ui.weight(this, 1, 8));
+        final String other = Launcher.MAPS.equals(map) ? Launcher.WAZE : Launcher.MAPS;
+        r2.addView(tile("Trocar mapa", "Usar " + Launcher.label(this, other), Ui.CARD, new String[]{other},
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        store.putString("map_pkg", other);
+                        store.event("Mapa trocado para " + other);
+                        refresh();
+                    }
+                }), Ui.weight(this, 1, 8));
+
+        status.setText("Divisão: " + Launcher.methodName(Launcher.method(this))
+                + "   ·   vídeo à " + (Launcher.videoLeft(this) ? "esquerda" : "direita")
+                + "   ·   CarHub v" + version());
+        net.setText(network());
+    }
+
+    private View tile(String title, String sub, int color, String[] icons, View.OnClickListener l) {
+        LinearLayout t = Ui.col(this);
+        t.setGravity(Gravity.CENTER);
+        t.setBackground(Ui.round(this, color, 18));
+        t.setClickable(true);
+        t.setOnClickListener(l);
+        if (icons.length > 0) {
+            LinearLayout ir = Ui.row(this);
+            ir.setGravity(Gravity.CENTER);
+            for (String pkg : icons) {
+                Drawable d = icon(pkg);
+                if (d == null) continue;
+                ImageView iv = new ImageView(this);
+                iv.setImageDrawable(d);
+                int s = Ui.dp(this, 56);
+                LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(s, s);
+                ip.setMargins(Ui.dp(this, 8), 0, Ui.dp(this, 8), Ui.dp(this, 10));
+                ir.addView(iv, ip);
+            }
+            t.addView(ir);
+        }
+        TextView tt = Ui.text(this, title, 26, Ui.TEXT, true);
+        tt.setGravity(Gravity.CENTER);
+        t.addView(tt);
+        TextView st = Ui.text(this, sub, 15, 0xCCFFFFFF, false);
+        st.setGravity(Gravity.CENTER);
+        t.addView(st);
+        return t;
+    }
+
+    private Drawable icon(String pkg) {
+        try {
+            return getPackageManager().getApplicationIcon(pkg);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private String version() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Throwable t) {
+            return "?";
+        }
+    }
+
+    private String network() {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            NetworkInfo ni = cm == null ? null : cm.getActiveNetworkInfo();
+            if (ni == null || !ni.isConnected()) return "Sem internet (ligue o hotspot do celular)";
+            if (ni.getType() == ConnectivityManager.TYPE_WIFI) {
+                WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+                WifiInfo wi = wm == null ? null : wm.getConnectionInfo();
+                String ssid = wi == null ? "" : wi.getSSID();
+                if (ssid == null || ssid.contains("unknown")) ssid = "";
+                return "Wi-Fi conectado " + ssid.replace("\"", "");
+            }
+            return "Internet: " + ni.getTypeName();
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+}

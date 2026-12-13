@@ -1,0 +1,28 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.carhub.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.carhub.app'
+        minSdk 24
+        // targetSdk 28 de propósito: app instalado por fora da loja, que precisa enxergar
+        // todos os apps instalados e gravar o log na pasta Download.
+        targetSdk 28
+        versionCode 1
+        versionName '0.1'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}

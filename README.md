@@ -7,13 +7,14 @@ Projeto para aproveitar de verdade a central multimídia Android do carro (tela 
 | Pasta | O que é | Status |
 |---|---|---|
 | `diagnostico/` | App de teste: descobre o que a central realmente suporta e salva um log | pronto |
-| `app/` | O launcher do CarHub (perfis de vídeo + mapa em tela dividida) | a fazer, depois do diagnóstico |
+| `app/` | O launcher do CarHub (perfis de vídeo + mapa em tela dividida) | fase 0: launcher + testes |
 
 ## Downloads
 
 O GitHub Actions compila todos os módulos a cada push na `main` e publica os APKs em **Releases**:
 
-- Diagnóstico: `https://github.com/<usuario>/carhub/releases/latest/download/carhub-diagnostico.apk`
+- Launcher: `https://github.com/lucianodsb/carhub/releases/latest/download/carhub-app.apk`
+- Diagnóstico: `https://github.com/lucianodsb/carhub/releases/latest/download/carhub-diagnostico.apk`
 
 ## Diagnóstico
 
