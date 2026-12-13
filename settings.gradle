@@ -10,7 +10,10 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // Motor do Firefox (GeckoView) usado no painel do YouTube.
+        maven { url 'https://maven.mozilla.org/maven2/' }
     }
 }
 rootProject.name = "carhub"
 include ':diagnostico'
+include ':app'
