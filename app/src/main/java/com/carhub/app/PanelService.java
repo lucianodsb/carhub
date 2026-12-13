@@ -25,15 +25,16 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
-import android.webkit.CookieManager;
-import android.webkit.WebChromeClient;
-import android.webkit.WebSettings;
-import android.webkit.WebView;
-import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+
+import org.mozilla.geckoview.GeckoRuntime;
+import org.mozilla.geckoview.GeckoRuntimeSettings;
+import org.mozilla.geckoview.GeckoSession;
+import org.mozilla.geckoview.GeckoSessionSettings;
+import org.mozilla.geckoview.GeckoView;
 
 /**
  * Painel flutuante por cima do mapa. Dois modos: YouTube (navegador embutido) e Música
@@ -55,9 +56,11 @@ public class PanelService extends Service {
     private LinearLayout panel;
     private FrameLayout content;
     private TextView mini;
-    private WebView web;
-    private View fullView;
-    private WebChromeClient.CustomViewCallback fullCallback;
+    private static GeckoRuntime runtime;
+    private GeckoView web;
+    private GeckoSession session;
+    private boolean canGoBack;
+    private String currentUrl;
     private LinearLayout music;
     private TextView trackView, musicHint;
     private Button playBtn;
@@ -172,12 +175,8 @@ public class PanelService extends Service {
             @Override
             public boolean dispatchKeyEvent(KeyEvent e) {
                 if (e.getKeyCode() == KeyEvent.KEYCODE_BACK && e.getAction() == KeyEvent.ACTION_UP) {
-                    if (fullView != null) {
-                        exitFull();
-                        return true;
-                    }
-                    if (web != null && MODE_YOUTUBE.equals(mode) && web.canGoBack()) {
-                        web.goBack();
+                    if (session != null && MODE_YOUTUBE.equals(mode) && canGoBack) {
+                        session.goBack();
                         return true;
                     }
                     setFocusable(false);
@@ -262,7 +261,7 @@ public class PanelService extends Service {
         }));
         bar.addView(small("◀", new View.OnClickListener() {
             public void onClick(View v) {
-                if (web != null && web.canGoBack()) web.goBack();
+                if (session != null && canGoBack) session.goBack();
             }
         }));
         bar.addView(small("YouTube", new View.OnClickListener() {
@@ -422,7 +421,6 @@ public class PanelService extends Service {
     private void setMode(String m) {
         mode = m;
         store.putString("panel_mode", m);
-        if (fullView != null) exitFull();
         content.removeAllViews();
         if (MODE_MUSIC.equals(m)) {
             content.addView(musicView());
@@ -432,61 +430,56 @@ public class PanelService extends Service {
         }
     }
 
-    @SuppressLint("SetJavaScriptEnabled")
-    private View webView() {
-        if (web != null) return web;
-        web = new WebView(this);
-        WebSettings ws = web.getSettings();
-        ws.setJavaScriptEnabled(true);
-        ws.setDomStorageEnabled(true);
-        ws.setDatabaseEnabled(true);
-        ws.setMediaPlaybackRequiresUserGesture(false);
-        ws.setLoadWithOverviewMode(true);
-        ws.setUseWideViewPort(true);
-        CookieManager.getInstance().setAcceptCookie(true);
-        CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
-        web.setWebViewClient(new WebViewClient());
-        web.setWebChromeClient(new WebChromeClient() {
-            @Override
-            public void onShowCustomView(View view, CustomViewCallback cb) {
-                // Tela cheia do vídeo = ocupa o painel inteiro (não a tela toda).
-                fullView = view;
-                fullCallback = cb;
-                content.addView(view, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT));
-                web.setVisibility(View.GONE);
-            }
-
-            @Override
-            public void onHideCustomView() {
-                exitFull();
-            }
-        });
-        web.setOnTouchListener(new View.OnTouchListener() {
-            public boolean onTouch(View v, MotionEvent e) {
-                if (e.getActionMasked() == MotionEvent.ACTION_DOWN) setFocusable(true);
-                return false;
-            }
-        });
-        String ua = ws.getUserAgentString();
-        store.event("Painel: WebView " + ua);
-        String last = store.getString("yt_last_url");
-        web.loadUrl(last != null && last.startsWith("https://m.youtube.com") ? last : YT_URL);
-        return web;
+    private static GeckoRuntime runtime(Context c) {
+        if (runtime == null) {
+            GeckoRuntimeSettings rs = new GeckoRuntimeSettings.Builder()
+                    .javaScriptEnabled(true)
+                    .build();
+            runtime = GeckoRuntime.create(c.getApplicationContext(), rs);
+        }
+        return runtime;
     }
 
-    private void exitFull() {
-        if (fullView != null) {
-            content.removeView(fullView);
-            fullView = null;
-        }
-        if (web != null) web.setVisibility(View.VISIBLE);
-        if (fullCallback != null) {
-            try {
-                fullCallback.onCustomViewHidden();
-            } catch (Throwable ignored) {
-            }
-            fullCallback = null;
+    @SuppressLint("ClickableViewAccessibility")
+    private View webView() {
+        if (web != null) return web;
+        try {
+            GeckoSessionSettings ss = new GeckoSessionSettings.Builder()
+                    .usePrivateMode(false)
+                    .userAgentMode(GeckoSessionSettings.USER_AGENT_MODE_MOBILE)
+                    .viewportMode(GeckoSessionSettings.VIEWPORT_MODE_MOBILE)
+                    .build();
+            session = new GeckoSession(ss);
+            session.setNavigationDelegate(new GeckoSession.NavigationDelegate() {
+                @Override
+                public void onCanGoBack(GeckoSession s, boolean can) {
+                    canGoBack = can;
+                }
+            });
+            session.setProgressDelegate(new GeckoSession.ProgressDelegate() {
+                @Override
+                public void onPageStart(GeckoSession s, String url) {
+                    currentUrl = url;
+                }
+            });
+            session.open(runtime(this));
+            web = new GeckoView(this);
+            web.setSession(session);
+            web.setOnTouchListener(new View.OnTouchListener() {
+                public boolean onTouch(View v, MotionEvent e) {
+                    if (e.getActionMasked() == MotionEvent.ACTION_DOWN) setFocusable(true);
+                    return false;
+                }
+            });
+            String last = store.getString("yt_last_url");
+            session.loadUri(last != null && last.startsWith("https://m.youtube.com") ? last : YT_URL);
+            store.event("Painel: navegador GeckoView aberto");
+            return web;
+        } catch (Throwable t) {
+            store.event("Painel: GeckoView falhou: " + t);
+            TextView err = Ui.text(this, "O navegador não abriu: " + t, 16, Ui.TEXT, false);
+            err.setPadding(dp(16), dp(16), dp(16), dp(16));
+            return err;
         }
     }
 
@@ -655,14 +648,14 @@ public class PanelService extends Service {
     public void onDestroy() {
         running = false;
         ui.removeCallbacksAndMessages(null);
-        if (web != null) {
+        if (session != null) {
             try {
-                store.putString("yt_last_url", web.getUrl());
-                web.stopLoading();
-                web.loadUrl("about:blank");
-                web.destroy();
+                if (currentUrl != null) store.putString("yt_last_url", currentUrl);
+                if (web != null) web.releaseSession();
+                session.close();
             } catch (Throwable ignored) {
             }
+            session = null;
             web = null;
         }
         if (root != null) {

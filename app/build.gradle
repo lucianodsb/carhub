@@ -12,8 +12,12 @@ android {
         // targetSdk 28 de propósito: app instalado por fora da loja, que precisa enxergar
         // todos os apps instalados e gravar o log na pasta Download.
         targetSdk 28
-        versionCode 4
-        versionName '0.3'
+        versionCode 5
+        versionName '0.4'
+        // A central é arm64; o motor do navegador só vai para essa arquitetura.
+        ndk {
+            abiFilters 'arm64-v8a'
+        }
     }
 
     // Chave fixa (no repositório) para todo build ter a mesma assinatura e o APK novo
@@ -42,4 +46,9 @@ android {
         abortOnError false
         checkReleaseBuilds false
     }
+}
+
+dependencies {
+    // WebView da central é o 80 (de 2020) e o firmware não deixa trocar; o painel usa o motor do Firefox.
+    implementation 'org.mozilla.geckoview:geckoview-arm64-v8a:140.0.20250707120347'
 }
