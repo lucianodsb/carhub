@@ -25,6 +25,7 @@ public class MainActivity extends Activity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private LinearLayout grid;
     private TextView status, net;
+    private LinearLayout banner;
     private Store store;
 
     @Override
@@ -47,6 +48,7 @@ public class MainActivity extends Activity {
         super.onResume();
         store.putString("last_home_shown", Store.now());
         refresh();
+        FloatService.startIfAllowed(this);
         if (isInMultiWindowMode()) Launcher.completePending(this);
     }
 
@@ -54,6 +56,7 @@ public class MainActivity extends Activity {
     public void onMultiWindowModeChanged(boolean inMw, Configuration c) {
         super.onMultiWindowModeChanged(inMw, c);
         store.event("Tela inicial: tela dividida " + (inMw ? "ENTROU" : "saiu"));
+        refresh();
         if (inMw) Launcher.completePending(this);
     }
 
@@ -91,6 +94,10 @@ public class MainActivity extends Activity {
             }
         }), Ui.wrap(this, 4));
         root.addView(top);
+
+        banner = Ui.col(this);
+        root.addView(banner, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
 
         grid = Ui.col(this);
         root.addView(grid, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
@@ -152,10 +159,58 @@ public class MainActivity extends Activity {
                     }
                 }), Ui.weight(this, 1, 8));
 
+        renderBanner();
         status.setText("Divisão: " + Launcher.methodName(Launcher.method(this))
                 + "   ·   vídeo à " + (Launcher.videoLeft(this) ? "esquerda" : "direita")
                 + "   ·   CarHub v" + version());
         net.setText(network());
+    }
+
+    private void renderBanner() {
+        banner.removeAllViews();
+        if (isInMultiWindowMode()) {
+            addBanner("A tela está dividida. Se um lado ficou preto (por exemplo depois de uma chamada), arraste a "
+                            + "barrinha do meio até a borda da tela, ou segure o botão de recentes, para voltar à tela cheia. "
+                            + "Os botões daqui tentam abrir os apps no lado vazio.",
+                    "Sair da divisão", new View.OnClickListener() {
+                        public void onClick(View v) {
+                            if (SplitService.isConnected()) {
+                                boolean ok = SplitService.toggleSplit();
+                                store.event("Sair da divisão via acessibilidade: " + ok);
+                            } else {
+                                Launcher.toast(MainActivity.this, "Arraste a barrinha do meio até a borda, ou segure o "
+                                        + "botão de recentes. (Com o serviço de acessibilidade do CarHub ligado, este botão faz isso sozinho.)");
+                            }
+                        }
+                    });
+        }
+        if (FloatService.enabled(this) && !FloatService.canDraw(this)) {
+            addBanner("Ative o botão flutuante: ele fica por cima de qualquer app e traz você de volta ao CarHub com um toque.",
+                    "Ativar", new View.OnClickListener() {
+                        public void onClick(View v) {
+                            try {
+                                startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                        android.net.Uri.parse("package:" + getPackageName())));
+                            } catch (Throwable t) {
+                                Launcher.toast(MainActivity.this, "Procure \"Sobrepor a outros apps\" nas configurações e libere o CarHub");
+                            }
+                        }
+                    });
+        }
+    }
+
+    private void addBanner(String msg, String action, View.OnClickListener l) {
+        LinearLayout r = Ui.row(this);
+        r.setBackground(Ui.round(this, 0xFF3A2E00, 12));
+        int p = Ui.dp(this, 10);
+        r.setPadding(p, p, p, p);
+        r.addView(Ui.text(this, msg, 15, Ui.TEXT, false),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        r.addView(Ui.button(this, action, Ui.AMBER, l), Ui.wrap(this, 4));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = Ui.dp(this, 6);
+        banner.addView(r, lp);
     }
 
     private View tile(String title, String sub, int color, String[] icons, View.OnClickListener l) {

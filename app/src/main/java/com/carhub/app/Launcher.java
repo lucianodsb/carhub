@@ -106,6 +106,12 @@ public final class Launcher {
     }
 
     public static void open(Activity a, String pkg) {
+        if (a.isInMultiWindowMode()) {
+            // Tela já dividida (por exemplo, sobrou um lado preto depois de uma chamada):
+            // ocupa a metade principal em vez de cair sempre na mesma metade do CarHub.
+            new Store(a).event("Abrir " + pkg + " com a tela já dividida: tentando a metade principal");
+            if (openSplitPrimary(a, pkg, videoLeft(a))) return;
+        }
         Intent i = intentFor(a, pkg);
         if (i == null) return;
         try {

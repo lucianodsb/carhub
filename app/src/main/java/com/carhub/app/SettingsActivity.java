@@ -75,6 +75,25 @@ public class SettingsActivity extends Activity {
                         pickMethod();
                     }
                 });
+        item("Botão flutuante", (FloatService.enabled(this) ? "Ligado" : "Desligado")
+                        + (FloatService.canDraw(this) ? "" : " (falta liberar \"Sobrepor a outros apps\")")
+                        + "\nFica por cima de qualquer app e volta para o CarHub com um toque. Arraste para mudar de lugar.",
+                FloatService.enabled(this) ? "Desligar" : "Ligar", new View.OnClickListener() {
+                    public void onClick(View v) {
+                        boolean on = !FloatService.enabled(SettingsActivity.this);
+                        store.putBool("float_on", on);
+                        if (on) {
+                            if (!FloatService.canDraw(SettingsActivity.this)) {
+                                openSafe(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                        android.net.Uri.parse("package:" + getPackageName())));
+                            }
+                            FloatService.startIfAllowed(SettingsActivity.this);
+                        } else {
+                            FloatService.stop(SettingsActivity.this);
+                        }
+                        render();
+                    }
+                });
         item("Tela inicial padrão", "Para o CarHub abrir no lugar do launcher de fábrica.", "Abrir", new View.OnClickListener() {
             public void onClick(View v) {
                 openHomeSettings(SettingsActivity.this);
