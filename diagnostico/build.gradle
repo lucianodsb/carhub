@@ -17,6 +17,23 @@ android {
         versionName '1.0'
     }
 
+    // Chave fixa (no repositório) para todo build ter a mesma assinatura e o APK novo
+    // instalar por cima do antigo. Sem ela, cada build do GitHub Actions gerava uma chave nova.
+    signingConfigs {
+        debug {
+            storeFile rootProject.file('keystore/carhub.jks')
+            storePassword 'carhub123'
+            keyAlias 'carhub'
+            keyPassword 'carhub123'
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8

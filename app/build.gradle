@@ -12,8 +12,25 @@ android {
         // targetSdk 28 de propósito: app instalado por fora da loja, que precisa enxergar
         // todos os apps instalados e gravar o log na pasta Download.
         targetSdk 28
-        versionCode 3
+        versionCode 4
         versionName '0.3'
+    }
+
+    // Chave fixa (no repositório) para todo build ter a mesma assinatura e o APK novo
+    // instalar por cima do antigo. Sem ela, cada build do GitHub Actions gerava uma chave nova.
+    signingConfigs {
+        debug {
+            storeFile rootProject.file('keystore/carhub.jks')
+            storePassword 'carhub123'
+            keyAlias 'carhub'
+            keyPassword 'carhub123'
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
     }
 
     compileOptions {

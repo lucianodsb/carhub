@@ -37,7 +37,10 @@ jobs:
           mkdir -p dist
           for apk in $(find . -path "*/build/outputs/apk/debug/*.apk"); do
             module=$(echo "$apk" | cut -d/ -f2)
+            version=$(grep -oP "versionName '\K[^']+" "$module/build.gradle")
+            # Nome fixo (link "latest") e nome com a versão, para saber o que está instalando.
             cp "$apk" "dist/carhub-${module}.apk"
+            cp "$apk" "dist/carhub-${module}-v${version}.apk"
           done
           ls -la dist
 
