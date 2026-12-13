@@ -121,34 +121,35 @@ public class MainActivity extends Activity {
         grid.addView(r1, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         grid.addView(r2, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
-        r1.addView(tile("Vídeo + Mapa", vName + " e " + mName, Ui.BLUE, new String[]{video, map},
-                new View.OnClickListener() {
+        r1.addView(tile("YouTube + Mapa", "YouTube no painel por cima do " + mName, 0xFFB3261E,
+                new String[]{Launcher.YOUTUBE, map}, new View.OnClickListener() {
                     public void onClick(View v) {
-                        Launcher.startPair(MainActivity.this, video, map);
+                        withPanel(map, PanelService.MODE_YOUTUBE);
                     }
-                }), Ui.weight(this, 1.4f, 8));
-        r1.addView(tile("Netflix + Mapa", "Netflix e " + mName, 0xFF8E1B1B, new String[]{Launcher.NETFLIX, map},
-                new View.OnClickListener() {
+                }), Ui.weight(this, 1.3f, 8));
+        r1.addView(tile("Spotify + Mapa", "Controle de música por cima do " + mName, 0xFF1A7F3C,
+                new String[]{"com.spotify.music", map}, new View.OnClickListener() {
+                    public void onClick(View v) {
+                        withPanel(map, PanelService.MODE_MUSIC);
+                    }
+                }), Ui.weight(this, 1.3f, 8));
+        r1.addView(tile("Netflix + Mapa", "Tela dividida (Netflix e " + mName + ")", 0xFF5A1414,
+                new String[]{Launcher.NETFLIX, map}, new View.OnClickListener() {
                     public void onClick(View v) {
                         Launcher.startPair(MainActivity.this, Launcher.NETFLIX, map);
                     }
                 }), Ui.weight(this, 1, 8));
-        r1.addView(tile("Só mapa", mName, 0xFF1F6B45, new String[]{map}, new View.OnClickListener() {
+
+        r2.addView(tile("Só mapa", mName, 0xFF1F6B45, new String[]{map}, new View.OnClickListener() {
             public void onClick(View v) {
                 Launcher.open(MainActivity.this, map);
             }
-        }), Ui.weight(this, 1, 8));
-
-        r2.addView(tile("Só vídeo", vName, 0xFF4A3A8C, new String[]{video}, new View.OnClickListener() {
-            public void onClick(View v) {
-                Launcher.open(MainActivity.this, video);
-            }
-        }), Ui.weight(this, 1.4f, 8));
+        }), Ui.weight(this, 1.3f, 8));
         r2.addView(tile("Todos os apps", "Abrir qualquer app", Ui.CARD, new String[0], new View.OnClickListener() {
             public void onClick(View v) {
                 startActivity(new Intent(MainActivity.this, AppsActivity.class));
             }
-        }), Ui.weight(this, 1, 8));
+        }), Ui.weight(this, 1.3f, 8));
         final String other = Launcher.MAPS.equals(map) ? Launcher.WAZE : Launcher.MAPS;
         r2.addView(tile("Trocar mapa", "Usar " + Launcher.label(this, other), Ui.CARD, new String[]{other},
                 new View.OnClickListener() {
@@ -160,10 +161,24 @@ public class MainActivity extends Activity {
                 }), Ui.weight(this, 1, 8));
 
         renderBanner();
-        status.setText("Divisão: " + Launcher.methodName(Launcher.method(this))
-                + "   ·   vídeo à " + (Launcher.videoLeft(this) ? "esquerda" : "direita")
-                + "   ·   CarHub v" + version());
+        status.setText("CarHub v" + version() + "   ·   Netflix: tela dividida "
+                + Launcher.methodName(Launcher.method(this)));
         net.setText(network());
+    }
+
+    /** Mapa em tela cheia e o painel do CarHub por cima. */
+    private void withPanel(String map, final String mode) {
+        if (!FloatService.canDraw(this)) {
+            Launcher.toast(this, "Primeiro toque em \"Ativar\" na faixa amarela e libere \"Sobrepor a outros apps\".");
+            return;
+        }
+        store.event("Perfil painel: " + mode + " + " + map);
+        Launcher.open(this, map);
+        ui.postDelayed(new Runnable() {
+            public void run() {
+                PanelService.show(MainActivity.this, mode);
+            }
+        }, 700);
     }
 
     private void renderBanner() {
@@ -185,7 +200,8 @@ public class MainActivity extends Activity {
                     });
         }
         if (FloatService.enabled(this) && !FloatService.canDraw(this)) {
-            addBanner("Ative o botão flutuante: ele fica por cima de qualquer app e traz você de volta ao CarHub com um toque.",
+            addBanner("Toque em Ativar e libere \"Sobrepor a outros apps\": é o que permite o painel do YouTube/música "
+                            + "por cima do mapa e o botão flutuante de voltar ao CarHub.",
                     "Ativar", new View.OnClickListener() {
                         public void onClick(View v) {
                             try {

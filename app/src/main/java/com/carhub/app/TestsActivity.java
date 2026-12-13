@@ -272,11 +272,26 @@ public class TestsActivity extends Activity {
                 .append(", recurso do sistema=")
                 .append(getPackageManager().hasSystemFeature("android.software.freeform_window_management") ? "sim" : "não")
                 .append('\n');
+        s.append("WebView: ").append(webViewInfo()).append('\n');
+        s.append("Sobrepor a outros apps: ").append(FloatService.canDraw(this) ? "liberado" : "não").append(" | acesso a notificações: ")
+                .append(MediaListener.granted(this) ? "liberado" : "não").append('\n');
         s.append("Método de divisão em uso: ").append(Launcher.methodName(Launcher.method(this))).append('\n');
         s.append("Último acordar: ").append(nz(store.getString("last_wake")))
                 .append("   |   Último boot: ").append(nz(store.getString("last_boot"))).append('\n');
         s.append("Tela inicial mostrada por último: ").append(nz(store.getString("last_home_shown")));
         return s.toString();
+    }
+
+    private String webViewInfo() {
+        try {
+            if (Build.VERSION.SDK_INT >= 26) {
+                android.content.pm.PackageInfo pi = android.webkit.WebView.getCurrentWebViewPackage();
+                if (pi != null) return pi.packageName + " " + pi.versionName;
+            }
+        } catch (Throwable t) {
+            return "erro: " + t;
+        }
+        return "?";
     }
 
     private static String nz(String v) {
