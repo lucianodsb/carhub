@@ -412,7 +412,13 @@ public class Diag {
         boolean supported = MediaDrm.isCryptoSchemeSupported(widevine);
         kv(s, "Widevine suportado", supported);
         if (supported) {
-            MediaDrm d = new MediaDrm(widevine);
+            MediaDrm d;
+            try {
+                d = new MediaDrm(widevine);
+            } catch (Throwable t) {
+                kv(s, "Widevine (abrir MediaDrm)", "erro " + t);
+                return s.toString();
+            }
             try {
                 for (String p : new String[]{"securityLevel", "vendor", "version", "systemId", "hdcpLevel", "maxHdcpLevel", "algorithms"}) {
                     String v;
