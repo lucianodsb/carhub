@@ -7,6 +7,7 @@ Projeto para aproveitar de verdade a central multimídia Android do carro (tela 
 | Pasta | O que é | Status |
 |---|---|---|
 | `diagnostico/` | App de teste: descobre o que a central realmente suporta e salva um log | pronto |
+| `celular/` | CarHub para o celular: mapa + YouTube/Netflix/Spotify em tela dividida, espelhado na central pelo ZLink | novo |
 | `app/` | O launcher do CarHub (perfis de vídeo + mapa em tela dividida) | fase 0: launcher + testes |
 
 ## Downloads

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_description">Usado pelo CarHub só para pedir ao sistema que divida a tela, quando o jeito normal não funciona. Não lê nada da tela.</string>
+</resources>

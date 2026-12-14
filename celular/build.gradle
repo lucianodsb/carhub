@@ -1,0 +1,42 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.carhub.celular'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.carhub.celular'
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+
+    // Mesma chave fixa dos outros módulos: o APK novo instala por cima do antigo.
+    signingConfigs {
+        debug {
+            storeFile rootProject.file('keystore/carhub.jks')
+            storePassword 'carhub123'
+            keyAlias 'carhub'
+            keyPassword 'carhub123'
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}

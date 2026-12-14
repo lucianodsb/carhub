@@ -17,3 +17,4 @@ dependencyResolutionManagement {
 rootProject.name = "carhub"
 include ':diagnostico'
 include ':app'
+include ':celular'
